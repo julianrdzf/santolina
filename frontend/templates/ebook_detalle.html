@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="/static/img/favicon.png">
+    <title>{{ ebook.titulo }} - Santolina</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+{% include "partials/header.html" %}
+
+<!-- Breadcrumb Navigation -->
+<div class="breadcrumb-container">
+    <div class="container">
+        <nav class="breadcrumb-nav">
+            <a href="/" class="breadcrumb-link">
+                <i class="fas fa-home"></i>
+                Inicio
+            </a>
+            <i class="fas fa-chevron-right breadcrumb-separator"></i>
+            <a href="/ebooks" class="breadcrumb-link">Ebooks</a>
+            <i class="fas fa-chevron-right breadcrumb-separator"></i>
+            <span class="breadcrumb-current">{{ ebook.titulo }}</span>
+        </nav>
+    </div>
+</div>
+
+<div class="product-page">
+    <div class="container">
+        <div class="product-layout">
+            <!-- Ebook Cover -->
+            <div class="product-gallery-section">
+                <div class="ebook-detail-cover">
+                    {% if ebook.imagen_portada %}
+                        <img src="{{ ebook.imagen_portada }}" alt="{{ ebook.titulo }}" class="ebook-cover-image">
+                    {% else %}
+                        <div class="default-ebook-cover">
+                            <i class="fas fa-book-open"></i>
+                            <span>{{ ebook.titulo[:2].upper() }}</span>
+                        </div>
+                    {% endif %}
+                    
+                </div>
+            </div>
+
+            <!-- Ebook Information -->
+            <div class="product-info-section">
+                <div class="product-header">
+                    <h1 class="ebook-title">{{ ebook.titulo }}</h1>
+                    {% if ebook.categoria %}
+                        <div class="ebook-category-badge">
+                            <i class="fas fa-tag"></i>
+                            <span>{{ ebook.categoria.nombre }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+
+                
+
+                <div class="product-description">
+                    <h3 class="description-title">Descripción</h3>
+                    <p class="description-text">{{ ebook.descripcion }}</p>
+                </div>
+
+                <div class="ebook-features">
+                    <div class="feature-item">
+                        <i class="fas fa-file-pdf"></i>
+                        <span>Formato en PDF</span>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <i class="fas fa-download"></i>
+                        <span>Descarga inmediata después del pago</span>
+                    </div>
+                </div>
+
+                <div class="product-price">
+                    <div class="price-section">
+                        <span class="current-price">USD {{ "%.2f"|format(ebook.precio) }}</span>
+                    </div>                    
+                </div>
+
+                <div class="ebook-actions">
+                    <div class="payment-methods">
+                        <h4 class="payment-title">Elige tu método de pago:</h4>
+                        
+                        <button type="button" class="btn-buy-ebook btn-mercadopago" id="buy-ebook-mp" data-ebook-id="{{ ebook.id }}">
+                            <img class="logo-img-mercadopago" src="/static/img/mercadopago-logo.svg" alt="Mercado Pago">
+                        </button>
+                        
+                        <button type="button" class="btn-buy-ebook btn-paypal" id="buy-ebook-paypal" data-ebook-id="{{ ebook.id }}">
+                            <img class="logo-img-paypal" src="https://www.paypalobjects.com/webstatic/mktg/Logo/pp-logo-200px.png" alt="PayPal">
+                        </button>
+                    </div>
+                </div>
+
+                <div class="ebook-info-details">
+                    <div class="info-item">
+                        <strong>Fecha de publicación:</strong>
+                        <span>{{ ebook.fecha_publicacion.strftime('%d/%m/%Y') }}</span>
+                    </div>
+                    {% if ebook.numero_paginas %}
+                    <div class="info-item">
+                        <strong>Número de páginas:</strong>
+                        <span>{{ ebook.numero_paginas }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="info-item">
+                        <strong>Formato:</strong>
+                        <span>PDF Digital</span>
+                    </div>
+                </div>
+
+                <div class="product-guarantees">
+                    
+                    <div class="guarantee-item">
+                        <i class="fas fa-lock"></i>
+                        <div class="guarantee-text">
+                            <strong>Compra protegida</strong>
+                            <span>Tus datos siempre protegidos</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Related Ebooks -->
+        {% if ebooks_relacionados %}
+        <div class="related-products">
+            <h2 class="related-title">Ebooks relacionados</h2>
+            <div class="products-grid">
+                {% for related_ebook in ebooks_relacionados %}
+                <div class="ebook-card">
+                    <div class="ebook-image">
+                        <div class="ebook-cover">
+                            {% if related_ebook.imagen_portada %}
+                                <img src="{{ related_ebook.imagen_portada }}" alt="{{ related_ebook.titulo }}">
+                            {% else %}
+                                <div class="default-cover">
+                                    <i class="fas fa-book-open"></i>
+                                    <span>{{ related_ebook.titulo[:2].upper() }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="ebook-info">
+                        <h4 class="ebook-title">{{ related_ebook.titulo }}</h4>
+                        <p class="ebook-desc">{{ related_ebook.descripcion[:100] }}{% if related_ebook.descripcion|length > 100 %}...{% endif %}</p>
+                        <div class="ebook-bottom">
+                            <span class="price">USD ${{ "%.2f"|format(related_ebook.precio) }}</span>
+                            <a href="/ebooks/{{ related_ebook.id }}" class="btn-view" aria-label="Ver {{ related_ebook.titulo }}">Ver ebook</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script src="/static/script.js"></script>
+
+<style>
+.payment-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.payment-title {
+    margin: 0 0 1rem 0;
+    font-size: 1.1rem;
+    color: #333;
+    font-weight: 600;
+}
+
+.btn-buy-ebook {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    min-height: 50px;
+}
+
+.btn-mercadopago {
+    background: linear-gradient(135deg, #ffe600 0%, #ffe600 100%);
+    color: white;
+}
+
+.btn-mercadopago:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 158, 227, 0.3);
+}
+
+.btn-paypal {
+    background: linear-gradient(135deg, #EEEEEE 0%, #dadada 100%);
+    color: white;
+}
+
+.btn-paypal:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 112, 186, 0.3);
+}
+
+.logo-img-mercadopago {
+    height: 50px;
+    width: auto;
+    
+}
+
+
+.logo-img-paypal {
+    height: 24px;
+    width: auto;
+    
+}
+
+.btn-buy-ebook:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@media (max-width: 768px) {
+    .payment-methods {
+        gap: 0.8rem;
+    }
+    
+    .btn-buy-ebook {
+        padding: 10px 20px;
+        min-height: 45px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const buyButtonMP = document.getElementById('buy-ebook-mp');
+    const buyButtonPayPal = document.getElementById('buy-ebook-paypal');
+    
+    // MercadoPago button handler
+    if (buyButtonMP) {
+        buyButtonMP.addEventListener('click', async function() {
+            const ebookId = this.getAttribute('data-ebook-id');
+            
+            // Disable both buttons during processing
+            disableButtons();
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+            
+            try {
+                const response = await fetch('/ebooks/comprar', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        ebook_id: parseInt(ebookId)
+                    })
+                });
+                
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Non-JSON response:', text);
+                    throw new Error('El servidor devolvió una respuesta inválida. Por favor, inicia sesión e intenta nuevamente.');
+                }
+                
+                const data = await response.json();
+                
+                if (response.ok && data.init_point) {
+                    window.location.href = data.init_point;
+                } else {
+                    if (response.status === 401 || (data.detail && data.detail.toLowerCase().includes('unauthorized'))) {
+                        throw new Error('Debes iniciar sesión o registrarte para comprar este ebook.');
+                    }
+                    throw new Error(data.detail || 'Error al procesar la compra');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al procesar la compra: ' + error.message);
+                enableButtons();
+            }
+        });
+    }
+    
+    // PayPal button handler
+    if (buyButtonPayPal) {
+        buyButtonPayPal.addEventListener('click', async function() {
+            const ebookId = this.getAttribute('data-ebook-id');
+            
+            // Disable both buttons during processing
+            disableButtons();
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+            
+            try {
+                const response = await fetch('/paypal/crear-orden', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        ebook_id: parseInt(ebookId)
+                    })
+                });
+                
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Non-JSON response:', text);
+                    throw new Error('El servidor devolvió una respuesta inválida. Por favor, inicia sesión e intenta nuevamente.');
+                }
+                
+                const data = await response.json();
+                
+                if (response.ok && data.approve_url) {
+                    window.location.href = data.approve_url;
+                } else {
+                    if (response.status === 401 || (data.detail && data.detail.toLowerCase().includes('unauthorized'))) {
+                        throw new Error('Debes iniciar sesión o registrarte para comprar este ebook.');
+                    }
+                    throw new Error(data.detail || 'Error al procesar la compra');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al procesar la compra: ' + error.message);
+                enableButtons();
+            }
+        });
+    }
+    
+    function disableButtons() {
+        if (buyButtonMP) {
+            buyButtonMP.disabled = true;
+        }
+        if (buyButtonPayPal) {
+            buyButtonPayPal.disabled = true;
+        }
+    }
+    
+    function enableButtons() {
+        if (buyButtonMP) {
+            buyButtonMP.disabled = false;
+            buyButtonMP.innerHTML = '<img class="logo-img-mercadopago" src="/static/img/mercadopago-logo.svg" alt="Mercado Pago">';
+        }
+        if (buyButtonPayPal) {
+            buyButtonPayPal.disabled = false;
+            buyButtonPayPal.innerHTML = '<img class="logo-img-paypal" src="https://www.paypalobjects.com/webstatic/mktg/Logo/pp-logo-200px.png" alt="PayPal">';
+        }
+    }
+});
+</script>
+
+</body>
+</html>

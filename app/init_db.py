@@ -31,8 +31,46 @@ from app.db import SessionLocal, Base, engine  # tu Base declarative
 # (ajustá nombres/paths si tus modelos están en otro lugar)
 from app.models.user import Usuario
 from app.models.evento import Evento
+from app.models.fecha_evento import FechaEvento
+from app.models.horario_fecha_evento import HorarioFechaEvento
 from app.models.reserva import Reserva
-from app.models.categorias import Categoria
+from app.models.categorias_eventos import CategoriaEvento
+
+# Categorías y productos
+from app.models.categorias_productos import CategoriaProducto
+from app.models.productos import Producto
+from app.models.imagenes_productos import ImagenProducto
+
+# Promociones
+from app.models.promociones import Promocion
+from app.models.promocion_productos import PromocionProducto
+
+# Carrito y detalle
+from app.models.carritos import Carrito
+from app.models.carrito_detalle import CarritoDetalle
+
+# Órdenes y detalle
+from app.models.ordenes import Orden
+from app.models.orden_detalle import OrdenDetalle
+
+# Pagos
+from app.models.pagos import Pago
+
+# Direcciones
+from app.models.direcciones import Direccion
+
+# Cupones y uso de cupones
+from app.models.cupones import Cupon
+from app.models.cupones_uso import CuponUso
+
+# Envíos
+from app.models.costos_envio import CostoEnvio
+
+# Ebooks
+from app.models.categorias_ebooks import CategoriaEbook
+from app.models.ebooks import Ebook
+from app.models.compra_ebooks import CompraEbook
+
 
 from sqlalchemy import insert
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -142,32 +180,7 @@ def main():
     # Fallback / sync init
     engine = init_db_sync(sync_url)
 
-    from sqlalchemy.orm import sessionmaker
-    Session = sessionmaker(bind=engine)
-    db = Session()
-    print("→ Intentando insertar los datos iniciales de categorias")    
-
-    try:
-        categorias_iniciales = [
-            (1, "Yoga"),
-            (2, "Alimentación"),
-            (3, "Terapias"),
-            (4, "Otros"),            
-        ]
-
-        for cat_id, nombre in categorias_iniciales:
-            stmt = pg_insert(Categoria).values(id=cat_id, nombre=nombre)
-            # Si ya existe, no hace nada (ON CONFLICT DO NOTHING)
-            stmt = stmt.on_conflict_do_update(
-                index_elements=["id"],
-                set_={"nombre": stmt.excluded.nombre}
-            )
-            db.execute(stmt)
-        db.commit()
-        print("✅ Categorías inicializadas.")
-    except Exception as e:
-        db.rollback()
-        print(f"❌ Error en seed: {e}")
+    print("✅ Base de datos inicializada. Las categorías de eventos se gestionan desde el panel de administración.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="/static/img/favicon.png">
+    <title>Envío y Pago - Santolina</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Estilos para selección de métodos de envío */
+        .shipping-option {
+            margin-bottom: 1rem;
+        }
+        
+        .shipping-option input[type="radio"] {
+            display: none;
+        }
+        
+        .shipping-card {
+            display: block;
+            padding: 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .shipping-card:hover {
+            border-color: #28a745;
+            box-shadow: 0 2px 8px rgba(40, 167, 69, 0.15);
+        }
+        
+        .shipping-card.selected {
+            border-color: #28a745;
+            background-color: #f8fff9;
+            box-shadow: 0 2px 8px rgba(40, 167, 69, 0.2);
+        }
+        
+        .shipping-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+        }
+        
+        .shipping-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .shipping-cost {
+            font-weight: 600;
+            color: #28a745;
+            font-size: 1.1rem;
+        }
+        
+        .shipping-badges {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .badge-delivery {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .badge-pickup {
+            background-color: #fff3e0;
+            color: #f57c00;
+        }
+        
+        .shipping-description {
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .shipping-description p {
+            margin: 0;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        /* Estilos para el botón de ver imagen */
+        .view-image-btn {
+            margin-left: 0.5rem;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .view-image-btn:hover {
+            background-color: #17a2b8;
+            border-color: #17a2b8;
+            color: white;
+        }
+        
+        .shipping-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        
+        /* Estilos para advertencia de envío */
+        .shipping-warning {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-left: 4px solid #f39c12;
+            color: #856404;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 6px;
+            display: block;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.95rem;
+        }
+        
+        .shipping-warning i {
+            color: #f39c12;
+            font-size: 1.1rem;
+        }
+        
+        /* Custom modal styles */
+        .image-modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .image-modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content-custom {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            max-width: 90%;
+            max-height: 90%;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .modal-header-custom {
+            padding: 1rem;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #f8f9fa;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .modal-title-custom {
+            margin: 0;
+            font-size: 1.1rem;
+            color: #333;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+        
+        .modal-close:hover {
+            background-color: #e9ecef;
+            color: #333;
+        }
+        
+        .modal-body-custom {
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .modal-image {
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideIn {
+            from { 
+                opacity: 0;
+                transform: scale(0.8) translateY(-50px);
+            }
+            to { 
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+{% include "partials/header.html" %}
+
+<div class="checkout-container">
+    <div class="checkout-header">
+        <h1 class="checkout-title">Envío y Pago</h1>
+        <div class="checkout-steps">
+            <div class="step active">
+                <i class="fas fa-shopping-cart"></i>
+                <span>Carrito</span>
+            </div>
+            <div class="step active">
+                <i class="fas fa-truck"></i>
+                <span>Envío</span>
+            </div>
+            <div class="step">
+                <i class="fas fa-credit-card"></i>
+                <span>Pago</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="checkout-content">
+        <div class="checkout-main">
+            <!-- Sección de Método de Envío -->
+            <div class="checkout-section">
+                <h2 class="section-title">
+                    <i class="fas fa-truck"></i>
+                    Método de Envío
+                </h2>
+                
+                <!-- Advertencia sobre tiempos de entrega -->
+                <div class="shipping-warning">
+                    
+                    <p><i class="fas fa-exclamation-triangle"></i><strong> Importante:</strong></p>                    
+                    <p>Los pedidos se realizan a demanda por lo que se debe coordinar entrega o retiro ( no es inmediato).</p>
+                    <p>Envíos a todo el país por agencia (DAC, UES, MIRTRANS, etc). Costo por parte del comprador.</p>
+                    <p>Retiros en zona Aguada-Reducto (Montevideo) a coordinar.</p>
+                </div>
+                
+                <div class="shipping-methods">
+                    {% if metodos_envio %}
+                    <h3>Selecciona tu método de envío:</h3>
+                    <form id="shipping-form">
+                        {% for metodo in metodos_envio %}
+                        <div class="shipping-option">
+                            <input type="radio" name="metodo_envio_id" value="{{ metodo.id }}" id="shipping_{{ metodo.id }}" 
+                                   data-requiere-direccion="{{ metodo.requiere_direccion|lower }}"
+                                   data-costo="{{ metodo.costo }}"
+                                   {% if loop.first %}checked{% endif %} 
+                                   onchange="updateShippingSelection()">
+                            <label for="shipping_{{ metodo.id }}" class="shipping-card">
+                                <div class="shipping-header">
+                                    <div class="shipping-info">
+                                        <strong>{{ metodo.nombre }}</strong>
+                                        <span class="shipping-cost">
+                                            {% if metodo.costo > 0 %}
+                                                $ {{ "%.2f"|format(metodo.costo) }}
+                                            
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                    <div class="shipping-badges">
+                                        {% if metodo.url_imagen %}
+                                            <button type="button" class="btn btn-sm btn-outline-info view-image-btn" 
+                                                    onclick="showShippingImage('{{ metodo.url_imagen }}', '{{ metodo.nombre }}')"
+                                                    title="Ver mapa/imagen">
+                                                <i class="fa-regular fa-map"></i> Ver zona
+                                            </button>
+                                        {% endif %}
+                                        {% if metodo.requiere_direccion %}
+                                            <span class="badge badge-delivery">
+                                                <i class="fas fa-map-marker-alt"></i> Envío a domicilio
+                                            </span>
+                                        {% else %}
+                                            <span class="badge badge-pickup">
+                                                <i class="fas fa-store"></i> Retiro
+                                            </span>
+                                        {% endif %}
+                                        
+                                    </div>
+                                </div>
+                                {% if metodo.descripcion %}
+                                <div class="shipping-description">
+                                    <p>{{ metodo.descripcion }}</p>
+                                </div>
+                                {% endif %}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </form>
+                    {% else %}
+                    <div class="no-shipping-methods">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>No hay métodos de envío disponibles en este momento.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Sección de Dirección de Envío (solo si se requiere) -->
+            <div class="checkout-section" id="address-section">
+                <h2 class="section-title">
+                    <i class="fas fa-map-marker-alt"></i>
+                    Dirección de Envío
+                </h2>
+
+                {% if direcciones %}
+                <!-- Direcciones existentes -->
+                <div class="address-selection">
+                    <h3>Selecciona una dirección:</h3>
+                    <form id="address-form" method="post">
+                        {% for direccion in direcciones %}
+                        <div class="address-option">
+                            <input type="radio" name="direccion_id" value="{{ direccion.id }}" id="addr_{{ direccion.id }}" 
+                                   {% if loop.first %}checked{% endif %} onchange="updateShippingCost()">
+                            <label for="addr_{{ direccion.id }}" class="address-card">
+                                <div class="address-header">
+                                    <strong>{{ direccion.tipo or 'Dirección' }}</strong>
+                                    <span class="address-badge">{{ direccion.departamento }}</span>
+                                </div>
+                                <div class="address-details">
+                                    <p>{{ direccion.direccion }}</p>
+                                    {% if direccion.detalle %}
+                                    <p class="address-detail">{{ direccion.detalle }}</p>
+                                    {% endif %}
+                                    <p>{{ direccion.ciudad }}, {{ direccion.departamento }}</p>
+                                    {% if direccion.codigo_postal %}
+                                    <p>CP: {{ direccion.codigo_postal }}</p>
+                                    {% endif %}
+                                </div>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </form>
+                    
+                    <button type="button" class="btn-add-address" onclick="toggleNewAddressForm()">
+                        <i class="fas fa-plus"></i>
+                        Agregar nueva dirección
+                    </button>
+                </div>
+                {% endif %}
+
+                <!-- Formulario para nueva dirección -->
+                <div class="new-address-form" id="new-address-form" {% if direcciones %}style="display: none;"{% endif %}>
+                    <h3>{% if direcciones %}Nueva dirección:{% else %}Completa tu dirección de envío:{% endif %}</h3>
+                    <form method="post" action="/tienda/pago/direccion">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="tipo">Tipo de dirección</label>
+                                <select name="tipo" id="tipo" class="form-control">
+                                    <option value="Casa">Casa</option>
+                                    <option value="Trabajo">Trabajo</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="direccion">Dirección *</label>
+                                <input type="text" name="direccion" id="direccion" class="form-control" 
+                                       placeholder="Calle y número" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="detalle">Detalle (opcional)</label>
+                                <input type="text" name="detalle" id="detalle" class="form-control" 
+                                       placeholder="Apartamento, esquina, referencias">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="departamento">Departamento *</label>
+                                <select name="departamento" id="departamento" class="form-control" required onchange="updateShippingCost()">
+                                    <option value="">Selecciona un departamento</option>
+                                    <option value="Montevideo">Montevideo</option>
+                                    <option value="Artigas">Artigas</option>
+                                    <option value="Canelones">Canelones</option>
+                                    <option value="Cerro Largo">Cerro Largo</option>
+                                    <option value="Colonia">Colonia</option>
+                                    <option value="Durazno">Durazno</option>
+                                    <option value="Flores">Flores</option>
+                                    <option value="Florida">Florida</option>
+                                    <option value="Lavalleja">Lavalleja</option>
+                                    <option value="Maldonado">Maldonado</option>
+                                    <option value="Paysandú">Paysandú</option>
+                                    <option value="Río Negro">Río Negro</option>
+                                    <option value="Rivera">Rivera</option>
+                                    <option value="Rocha">Rocha</option>
+                                    <option value="Salto">Salto</option>
+                                    <option value="San José">San José</option>
+                                    <option value="Soriano">Soriano</option>
+                                    <option value="Tacuarembó">Tacuarembó</option>
+                                    <option value="Treinta y Tres">Treinta y Tres</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="ciudad">Ciudad *</label>
+                                <input type="text" name="ciudad" id="ciudad" class="form-control" 
+                                       placeholder="Ciudad o localidad" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="codigo_postal">Código Postal</label>
+                                <input type="text" name="codigo_postal" id="codigo_postal" class="form-control" 
+                                       placeholder="Ej: 11000">
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-save-address">
+                                <i class="fas fa-save"></i>
+                                Guardar dirección
+                            </button>
+                            {% if direcciones %}
+                            <button type="button" class="btn-cancel" onclick="toggleNewAddressForm()">
+                                Cancelar
+                            </button>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sección de Método de Pago -->
+            <div class="checkout-section">
+                <h2 class="section-title">
+                    <i class="fas fa-credit-card"></i>
+                    Método de Pago
+                </h2>
+                
+                <div class="payment-methods">
+                    <div class="payment-option">
+                        <input type="radio" name="metodo_pago" value="mercadopago" id="mercadopago" checked>
+                        <label for="mercadopago" class="payment-card">
+                            <div class="payment-header">
+                                <img src="/static/img/mercadopago-logo.svg" alt="Mercado Pago" style="height: 24px;">
+                                <strong>Mercado Pago</strong>
+                            </div>
+                            <p class="payment-description">
+                                Paga de forma segura con tarjeta de crédito o débito.
+                            </p>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumen del Pedido -->
+        <div class="checkout-sidebar">
+            <div class="order-summary">
+                <h3 class="summary-title">Resumen del Pedido</h3>
+                
+                <!-- Productos -->
+                <div class="summary-products">
+                    {% for item in carrito.detalle %}
+                    <div class="summary-product">
+                        <div class="product-image">
+                            <img src="{{ item.producto.imagenes[0].url_imagen if item.producto.imagenes else '/static/img/default-product.png' }}" 
+                                 alt="{{ item.producto.nombre }}">
+                        </div>
+                        <div class="product-details">
+                            <h4>{{ item.producto.nombre }}</h4>
+                            <p>Cantidad: {{ item.cantidad }}</p>
+                            {% if item.producto.promocion_activa %}
+                            <div class="product-promotion-info">
+                                <span class="promotion-badge-small">
+                                    <i class="fas fa-tag"></i>
+                                    {% if item.producto.promocion_activa.tipo_descuento == 'porcentaje' %}
+                                        -{{ item.producto.promocion_activa.valor|int }}%
+                                    {% else %}
+                                        -${{ item.producto.promocion_activa.valor|int }}
+                                    {% endif %}
+                                </span>
+                                <div class="price-comparison">
+                                    <span class="original-price-small">$ {{ "%.2f"|format(item.subtotal_original) }}</span>
+                                    <span class="discounted-price-small">$ {{ "%.2f"|format(item.subtotal_con_descuento) }}</span>
+                                </div>
+                            </div>
+                            {% else %}
+                            <p class="product-price">$ {{ "%.2f"|format(item.subtotal_con_descuento) }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <hr class="summary-divider">
+
+                <!-- Totales -->
+                <div class="summary-totals">
+                    {% if total_descuentos > 0 %}
+                    <div class="summary-row">
+                        <span>Subtotal original ({{ cantidad_total_productos }} productos)</span>
+                        <span>$ {{ "%.2f"|format(total_original) }}</span>
+                    </div>
+                    
+                    <div class="summary-row discount-row">
+                        <span class="discount-text">
+                            <i class="fas fa-tag"></i>
+                            Descuentos aplicados
+                        </span>
+                        <span class="discount-amount">-$ {{ "%.2f"|format(total_descuentos) }}</span>
+                    </div>
+                    
+                    <div class="summary-row">
+                        <span>Subtotal con descuentos</span>
+                        <span>$ {{ "%.2f"|format(total_carrito) }}</span>
+                    </div>
+                    {% else %}
+                    <div class="summary-row">
+                        <span>Subtotal ({{ cantidad_total_productos }} productos)</span>
+                        <span>$ {{ "%.2f"|format(total_carrito) }}</span>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="summary-row">
+                        <span id="shipping-label">Envío</span>
+                        <span id="shipping-cost">$0</span>
+                    </div>
+                    
+                    <!-- Sección de cupón -->
+                    <div class="coupon-section">
+                        <div class="coupon-input-group">
+                            <input type="text" id="codigo_cupon" name="codigo_cupon" placeholder="Código de cupón" class="coupon-input">
+                            <button type="button" class="btn-validate-coupon" onclick="validarCupon()">
+                                <i class="fas fa-tag"></i>
+                                Aplicar
+                            </button>
+                        </div>
+                        <div id="coupon-status" class="coupon-status"></div>
+                        <div id="coupon-discount" class="coupon-discount" style="display: none;">
+                            <div class="summary-row discount-row">
+                                <span class="discount-text">
+                                    <i class="fas fa-ticket-alt"></i>
+                                    Cupón aplicado
+                                </span>
+                                <span class="discount-amount" id="coupon-amount">-$ 0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="summary-total">
+                        <span>Total</span>
+                        <span class="total-price" id="total-price">$ {{ "%.2f"|format(total_carrito) }}</span>
+                    </div>
+                    
+                    {% if total_descuentos > 0 %}
+                    <div class="total-savings">
+                        <i class="fas fa-piggy-bank"></i>
+                        ¡Ahorras $ {{ "%.2f"|format(total_descuentos) }} en total!
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="checkout-actions">
+                    <form method="post" action="/tienda/pago/procesar" id="checkout-form">
+                        <!-- Hidden field for shipping method -->
+                        <input type="hidden" name="metodo_envio_id" id="selected_metodo_envio_id">
+                        
+                        <!-- Hidden fields for selected address -->
+                        <input type="hidden" name="direccion_id" id="selected_direccion_id">
+                        
+                        <!-- Hidden fields for new address -->
+                        <input type="hidden" name="direccion" id="new_direccion">
+                        <input type="hidden" name="detalle" id="new_detalle">
+                        <input type="hidden" name="ciudad" id="new_ciudad">
+                        <input type="hidden" name="departamento" id="new_departamento">
+                        <input type="hidden" name="codigo_postal" id="new_codigo_postal">
+                        <input type="hidden" name="tipo" id="new_tipo">
+                        
+                        <!-- Hidden field for coupon -->
+                        <input type="hidden" name="codigo_cupon" id="hidden_codigo_cupon">
+                        
+                        <button type="submit" class="btn-place-order btn-mercadopago btn-full">
+                            <img class="logo-img-mercadopago" src="/static/img/mercadopago-logo.svg" alt="Mercado Pago">
+                        </button>
+                    </form>
+                    <a href="/tienda/carrito" class="btn-back-to-cart">
+                        <i class="fas fa-arrow-left"></i>
+                        Volver al carrito
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const subtotal = {{ total_carrito }};
+    
+    function updateShippingSelection() {
+        const selectedShipping = document.querySelector('input[name="metodo_envio_id"]:checked');
+        const addressSection = document.getElementById('address-section');
+        
+        if (selectedShipping) {
+            const requiereDireccion = selectedShipping.dataset.requiereDireccion === 'true';
+            const costo = parseFloat(selectedShipping.dataset.costo) || 0;
+            
+            // Mostrar u ocultar sección de dirección según el método seleccionado
+            const direccionField = document.getElementById('selected_direccion_id');
+            if (requiereDireccion) {
+                addressSection.style.display = 'block';
+                // Restaurar el atributo name para métodos que requieren dirección
+                if (direccionField) {
+                    direccionField.setAttribute('name', 'direccion_id');
+                }
+            } else {
+                addressSection.style.display = 'none';
+                // Limpiar selección de dirección si no se requiere
+                const addressRadios = document.querySelectorAll('input[name="direccion_id"]');
+                addressRadios.forEach(radio => radio.checked = false);
+                // Remover el atributo name para métodos de retiro
+                if (direccionField) {
+                    direccionField.removeAttribute('name');
+                    direccionField.value = '';
+                }
+            }
+            
+            // Actualizar costo de envío
+            updateShippingCost(costo);
+            
+            // Guardar método seleccionado
+            document.getElementById('selected_metodo_envio_id').value = selectedShipping.value;
+        }
+    }
+    
+    function updateShippingCost(shippingCost = null) {
+        // Si no se proporciona costo, obtenerlo del método seleccionado
+        if (shippingCost === null) {
+            const selectedShipping = document.querySelector('input[name="metodo_envio_id"]:checked');
+            shippingCost = selectedShipping ? parseFloat(selectedShipping.dataset.costo) || 0 : 0;
+        }
+        
+        const total = subtotal - descuentoCupon + shippingCost;
+        
+        // Actualizar la interfaz
+        document.getElementById('shipping-cost').textContent = shippingCost > 0 ? `$ ${shippingCost.toFixed(2)}` : '$0';
+        document.getElementById('total-price').textContent = `$ ${total.toFixed(2)}`;
+    }
+    
+    function toggleNewAddressForm() {
+        const form = document.getElementById('new-address-form');
+        const isVisible = form.style.display !== 'none';
+        form.style.display = isVisible ? 'none' : 'block';
+        
+        if (!isVisible) {
+            // Deseleccionar direcciones existentes
+            const addressRadios = document.querySelectorAll('input[name="direccion_id"]');
+            addressRadios.forEach(radio => radio.checked = false);
+            updateShippingCost();
+        }
+    }
+    
+    // Validación del formulario antes del envío
+    document.getElementById('checkout-form').addEventListener('submit', function(e) {
+        // Validar que hay un método de envío seleccionado
+        const selectedShipping = document.querySelector('input[name="metodo_envio_id"]:checked');
+        if (!selectedShipping) {
+            e.preventDefault();
+            alert('Por favor selecciona un método de envío');
+            return;
+        }
+        
+        const requiereDireccion = selectedShipping.dataset.requiereDireccion === 'true';
+        
+        // Si el método requiere dirección, validar que esté seleccionada o completada
+        if (requiereDireccion) {
+            const selectedAddress = document.querySelector('input[name="direccion_id"]:checked');
+            const newAddressForm = document.getElementById('new-address-form');
+            const isNewAddressVisible = newAddressForm.style.display !== 'none';
+            
+            if (!selectedAddress && !isNewAddressVisible) {
+                e.preventDefault();
+                alert('Por favor selecciona una dirección de envío para este método');
+                return;
+            }
+            
+            // Preparar datos de dirección para envío
+            if (selectedAddress) {
+                // Usar dirección existente
+                document.getElementById('selected_direccion_id').value = selectedAddress.value;
+            } else if (isNewAddressVisible) {
+                // Validar y usar nueva dirección
+                const requiredFields = ['direccion', 'departamento', 'ciudad'];
+                for (let field of requiredFields) {
+                    const input = document.getElementById(field);
+                    if (!input.value.trim()) {
+                        e.preventDefault();
+                        alert(`Por favor completa el campo ${field}`);
+                        input.focus();
+                        return;
+                    }
+                }
+                
+                // Copiar valores de nueva dirección a campos ocultos
+                document.getElementById('new_direccion').value = document.getElementById('direccion').value;
+                document.getElementById('new_detalle').value = document.getElementById('detalle').value || '';
+                document.getElementById('new_ciudad').value = document.getElementById('ciudad').value;
+                document.getElementById('new_departamento').value = document.getElementById('departamento').value;
+                document.getElementById('new_codigo_postal').value = document.getElementById('codigo_postal').value || '';
+                document.getElementById('new_tipo').value = document.getElementById('tipo').value || '';
+            }
+        } else {
+            // Para métodos de retiro, remover el campo direccion_id del formulario
+            const direccionField = document.getElementById('selected_direccion_id');
+            if (direccionField) {
+                direccionField.removeAttribute('name');
+                direccionField.value = '';
+            }
+        }
+        
+        // Asegurar que el método de envío esté en el campo oculto
+        const metodoEnvioId = selectedShipping.value;
+        document.getElementById('selected_metodo_envio_id').value = metodoEnvioId;
+        
+        // Debug: verificar que el valor se asignó correctamente
+        console.log('Método de envío seleccionado:', metodoEnvioId);
+        console.log('Valor en campo oculto:', document.getElementById('selected_metodo_envio_id').value);
+        
+        // Si llegamos aquí, el formulario es válido y se enviará
+    });
+    
+    // Variables globales para cupón
+    let cuponAplicado = null;
+    let descuentoCupon = 0;
+    
+    // Función para validar cupón
+    async function validarCupon() {
+        const codigoCupon = document.getElementById('codigo_cupon').value.trim();
+        const statusDiv = document.getElementById('coupon-status');
+        const discountDiv = document.getElementById('coupon-discount');
+        const button = document.querySelector('.btn-validate-coupon');
+        
+        if (!codigoCupon) {
+            statusDiv.innerHTML = '<span class="coupon-error"><i class="fas fa-exclamation-circle"></i> Ingresa un código de cupón</span>';
+            return;
+        }
+        
+        // Mostrar loading
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validando...';
+        button.disabled = true;
+        
+        try {
+            const response = await fetch('/tienda/validar-cupon', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    codigo: codigoCupon,
+                    total: subtotal
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.valido) {
+                // Cupón válido
+                cuponAplicado = data.cupon;
+                descuentoCupon = data.descuento;
+                
+                statusDiv.innerHTML = `<span class="coupon-success"><i class="fas fa-check-circle"></i> ${data.mensaje}</span>`;
+                document.getElementById('coupon-amount').textContent = `-$ ${descuentoCupon.toFixed(2)}`;
+                discountDiv.style.display = 'block';
+                
+                // Actualizar total
+                updateTotal();
+                
+                // Guardar cupón en campo oculto para envío
+                document.getElementById('hidden_codigo_cupon').value = codigoCupon;
+                
+                // Cambiar botón a "Quitar"
+                button.innerHTML = '<i class="fas fa-times"></i> Quitar';
+                button.onclick = quitarCupon;
+                
+            } else {
+                // Cupón inválido
+                statusDiv.innerHTML = `<span class="coupon-error"><i class="fas fa-exclamation-circle"></i> ${data.mensaje}</span>`;
+                discountDiv.style.display = 'none';
+            }
+            
+        } catch (error) {
+            statusDiv.innerHTML = '<span class="coupon-error"><i class="fas fa-exclamation-circle"></i> Error al validar el cupón</span>';
+        } finally {
+            if (!cuponAplicado) {
+                button.innerHTML = '<i class="fas fa-tag"></i> Aplicar';
+            }
+            button.disabled = false;
+        }
+    }
+    
+    // Función para quitar cupón
+    function quitarCupon() {
+        cuponAplicado = null;
+        descuentoCupon = 0;
+        
+        document.getElementById('codigo_cupon').value = '';
+        document.getElementById('coupon-status').innerHTML = '';
+        document.getElementById('coupon-discount').style.display = 'none';
+        document.getElementById('hidden_codigo_cupon').value = '';
+        
+        const button = document.querySelector('.btn-validate-coupon');
+        button.innerHTML = '<i class="fas fa-tag"></i> Aplicar';
+        button.onclick = validarCupon;
+        
+        updateTotal();
+    }
+    
+    // Función para actualizar el total con cupón
+    function updateTotal() {
+        const shippingCost = parseFloat(document.getElementById('shipping-cost').textContent.replace('$', '').replace('Gratis', '0')) || 0;
+        const totalConCupon = subtotal - descuentoCupon + shippingCost;
+        document.getElementById('total-price').textContent = `$ ${totalConCupon.toFixed(2)}`;
+    }
+    
+    // Inicializar página
+    document.addEventListener('DOMContentLoaded', function() {
+        // Inicializar selección de método de envío
+        updateShippingSelection();
+        
+        // Agregar event listeners para resaltar selección de métodos de envío
+        const shippingRadios = document.querySelectorAll('input[name="metodo_envio_id"]');
+        shippingRadios.forEach(radio => {
+            radio.addEventListener('change', function() {
+                // Remover clase selected de todas las tarjetas
+                document.querySelectorAll('.shipping-card').forEach(card => {
+                    card.classList.remove('selected');
+                });
+                
+                // Agregar clase selected a la tarjeta seleccionada
+                if (this.checked) {
+                    this.nextElementSibling.classList.add('selected');
+                }
+            });
+        });
+        
+        // Inicializar primera selección
+        const firstShippingRadio = document.querySelector('input[name="metodo_envio_id"]:checked');
+        if (firstShippingRadio) {
+            firstShippingRadio.nextElementSibling.classList.add('selected');
+            // Asegurar que el campo oculto tenga el valor inicial
+            document.getElementById('selected_metodo_envio_id').value = firstShippingRadio.value;
+        }
+    });
+    
+    // Función para mostrar imagen del método de envío
+    function showShippingImage(imageUrl, methodName) {
+        const modal = document.getElementById('shippingImageModal');
+        const modalImage = document.getElementById('shippingModalImage');
+        const modalTitle = document.getElementById('shippingModalTitle');
+        
+        modalImage.src = imageUrl;
+        modalTitle.textContent = methodName;
+        
+        // Show modal with custom animation
+        modal.classList.add('show');
+        document.body.style.overflow = 'hidden'; // Prevent background scrolling
+    }
+    
+    // Función para cerrar el modal
+    function closeShippingModal() {
+        const modal = document.getElementById('shippingImageModal');
+        modal.classList.remove('show');
+        document.body.style.overflow = ''; // Restore scrolling
+    }
+    
+    // Cerrar modal al hacer clic fuera de él
+    document.addEventListener('click', function(event) {
+        const modal = document.getElementById('shippingImageModal');
+        if (event.target === modal) {
+            closeShippingModal();
+        }
+    });
+    
+    // Cerrar modal con tecla Escape
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            closeShippingModal();
+        }
+    });
+</script>
+
+<!-- Modal personalizado para mostrar imagen del método de envío -->
+<div class="image-modal" id="shippingImageModal">
+    <div class="modal-content-custom">
+        <div class="modal-header-custom">
+            <h3 class="modal-title-custom">
+                <i class="fa-regular fa-map"></i> <span id="shippingModalTitle">Imagen del Método de Envío</span>
+            </h3>
+            <button type="button" class="modal-close" onclick="closeShippingModal()" aria-label="Cerrar">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body-custom">
+            <img id="shippingModalImage" src="" alt="Imagen del método de envío" class="modal-image">
+        </div>
+    </div>
+</div>
+
+<script src="/static/script.js"></script>
+
+</body>
+</html>
