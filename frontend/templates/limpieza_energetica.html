@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="/static/img/favicon.png">
+    <title>Santolina - Limpieza energética</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    {% include "partials/header.html" %}
+
+    <!-- Sección de Presentación -->
+    <section id="presentacion-alimentacion" class="container-limpieza-energetica">
+        <div class="container-yoga-content">
+            <h2 class="yoga-title">Limpieza Energética</h2>
+            <p class="yoga-subtitle"></p>
+                      
+        </div>
+    </section>
+
+    <section class="container-clases-yoga">
+        <div class="container-img-txt">
+            <div class="container-img-secondary">
+                <img class="img-secondary" src="/static/img/img-limpieza-energetica-2.jpg" alt="Reiki">
+            </div>
+            <div class="container-txt-secondary">
+                    <p class="about-txt"><i class="fa-solid fa-circle-info"></i> Limpieza Energética</p>   
+                    <h3 class="info-titulo">Desbloquea tu <span class="color-resaltado">energía</span>.</h3>
+                    <br>                    
+                    <p class="info-texto"><strong>Herramientas de limpieza para sanar</strong></p>
+                    <p class="info-texto">El objetivo de este taller es compartir contigo las herramientas y técnicas 
+                        necesarias para realizar una limpieza energética, eliminando bloqueos emocionales, mentales y 
+                        espirituales, y restaurando el equilibrio en tu energía personal. <br>
+                        Al final del taller, podrás aplicar estas prácticas de manera independiente en 
+                        tu vida diaria.
+                        </p>                                            
+            </div>
+        </div>
+    </section>
+    
+    <!-- Sección de Programa -->
+    <section class="container">
+        <div class="program-section">
+            
+            
+            <div class="program-content">
+                <div class="program-items">
+                    <div class="program-item">
+                        <h2 class="section-title-center">Programa</h2>
+                        
+                        <p><i class="fa-solid fa-arrow-right"></i> Que es la energía.</p>
+                        <p><i class="fa-solid fa-arrow-right"></i> Importancia de la limpieza.</p>
+                        <p><i class="fa-solid fa-arrow-right"></i> Cómo nos afecta la misma.</p>
+                        <p><i class="fa-solid fa-arrow-right"></i> Preparación.</p>
+                        <p><i class="fa-solid fa-arrow-right"></i> Limpieza y protección personal.</p>
+                        <p><i class="fa-solid fa-arrow-right"></i> Armado de altar en el hogar.</p>
+                        <p><i class="fa-solid fa-arrow-right"></i> Símbolos y mudras que potencian nuestra limpieza.</p>
+                        <p><i class="fa-solid fa-arrow-right"></i> Magia con gemas.</p>
+                        <p><i class="fa-solid fa-arrow-right"></i> Consejos para la práctica diaria.</p>
+                        <p><i class="fa-solid fa-arrow-right"></i> Extras (preparado de spray, infusiones, aceites, etc).</p>
+                        <br>
+                           
+
+                        
+                    </div>                    
+                </div>
+                
+                <div class="program-details">  
+                        <div class="program-info-item">
+                            <h3><i class="fa-solid fa-circle-info"></i>Más info:</h3>
+                            <h4><i class="fa-solid fa-house-laptop"></i> Modalidad:</h4>
+                            <p>Online</p>
+                            <br>
+                        
+                            <h4><i class="fa-solid fa-inbox"></i> Incluye:</h4>
+                            <p>Manual teórico, videos de cada módulo, meditación grabada.</p>
+                            <br>
+                        
+                            <h4><i class="fas fa-user-friends"></i> Facilitan:</h4>
+                            <p>Danae Sosa - Noemí Naranja</p>
+                        </div>
+                    
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="container centrar-elementos">    
+        <a href="/eventos-disponibles?categoria=23" class="btn btn-info">Ver fechas disponibles</a>
+    </section>
+
+    <!-- Sección de Contacto -->
+    <section id="contacto" class="contact">
+        <div class="container">
+            <h2 class="section-title-index">Contacto</h2>
+            <p class="section-subtitle">Contáctanos para solicitar más información</p>
+            
+            <div class="contact-content">
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Email</h3>
+                            <p>santolina.uy@gmail.com</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-item">
+                        <a href="https://wa.me/59899971075" target="_blank">
+                            <div class="contact-icon">
+                                <i class="fab fa-whatsapp"></i>
+                            </div>
+                        </a>
+                        <div class="contact-details">
+                            <h3>Teléfono</h3>
+                            <p>+598 99 971 075</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <form id="contact-form">
+                    <div class="form-group">
+                        <input type="text" name="nombre" placeholder="Nombre completo" required>
+                    </div>
+                    <div class="form-group">
+                        <input type="email" name="email" placeholder="Email" required>
+                    </div>
+                    <div class="form-group">
+                        <input type="tel" name="telefono" placeholder="Teléfono">
+                    </div>
+                    <div class="form-group">
+                        <select name="asunto" required>                            
+                            <option value="limpieza-energetica">Limpieza energética</option>                            
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <textarea name="mensaje" placeholder="Mensaje" required rows="5"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Enviar Mensaje</button>
+                </form>
+            </div>
+        </div>
+    </section>    
+
+    {% include "partials/footer.html" %}
+
+    <script src="/static/script.js"></script>
+</body>
+</html> 

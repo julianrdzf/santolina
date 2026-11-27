@@ -4,6 +4,8 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session, joinedload
 from datetime import datetime
 from typing import Optional
+from PIL import Image
+import io
 
 from ..db import get_db
 from ..models.evento import Evento
@@ -12,6 +14,48 @@ from ..models.fecha_evento import FechaEvento
 from ..models.horario_fecha_evento import HorarioFechaEvento
 from ..models.reserva import Reserva
 from app.routers.auth import current_superuser
+
+import cloudinary.uploader
+
+def redimensionar_imagen(upload_file: UploadFile, max_width: int = 800, max_height: int = 800, quality: int = 85):
+    """
+    Redimensiona una imagen manteniendo la proporción y reduce su tamaño.
+    
+    Args:
+        upload_file: Archivo de imagen subido
+        max_width: Ancho máximo en píxeles
+        max_height: Alto máximo en píxeles  
+        quality: Calidad JPEG (1-100, donde 85 es buena calidad/tamaño)
+    
+    Returns:
+        BytesIO: Imagen procesada lista para subir
+    """
+    # Leer el archivo original
+    upload_file.file.seek(0)
+    imagen_original = Image.open(upload_file.file)
+    
+    # Convertir a RGB si es necesario (para JPEG)
+    if imagen_original.mode in ('RGBA', 'P'):
+        imagen_original = imagen_original.convert('RGB')
+    
+    # Calcular nuevas dimensiones manteniendo proporción
+    width, height = imagen_original.size
+    ratio = min(max_width/width, max_height/height)
+    
+    # Solo redimensionar si la imagen es más grande que los límites
+    if ratio < 1:
+        new_width = int(width * ratio)
+        new_height = int(height * ratio)
+        imagen_redimensionada = imagen_original.resize((new_width, new_height), Image.Resampling.LANCZOS)
+    else:
+        imagen_redimensionada = imagen_original
+    
+    # Guardar en memoria como JPEG con compresión
+    output = io.BytesIO()
+    imagen_redimensionada.save(output, format='JPEG', quality=quality, optimize=True)
+    output.seek(0)
+    
+    return output
 
 router = APIRouter()
 templates = Jinja2Templates(directory="frontend/templates")
@@ -62,26 +106,35 @@ def crear_evento(
     ubicacion: str = Form(None),
     direccion: str = Form(None),
     costo: float = Form(...),
+    costo_dolares: Optional[str] = Form(None),
+    prioridad: Optional[str] = Form(None),
     imagen: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db)
 ):
     # Si vino vacío, lo convierto a None
     categoria_id_int = int(categoria_id) if categoria_id else None
+    prioridad_int = int(prioridad) if prioridad and prioridad.strip() else None
+    costo_dolares_float = int(costo_dolares) if costo_dolares else None
     
     # Subir imagen a Cloudinary si se proporciona
     imagen_url = None
+    imagen_public_id = None
     if imagen and imagen.filename:
         try:
+            # Redimensionar imagen localmente antes de subir
+            imagen_procesada = redimensionar_imagen(imagen)
+            
+            # Subir imagen ya procesada a Cloudinary
             result = cloudinary.uploader.upload(
-                imagen.file,
-                folder="eventos",
-                public_id=f"evento_{titulo.replace(' ', '_')}",
+                imagen_procesada,
+                folder="eventos", 
                 transformation=[
-                    {"width": 800, "height": 600, "crop": "limit"},
-                    {"quality": "auto"}
+                    {"quality": "auto"},
+                    {"fetch_format": "auto"}
                 ]
             )
             imagen_url = result["secure_url"]
+            imagen_public_id = result["public_id"]
         except Exception as e:
             print(f"Error subiendo imagen: {e}")
 
@@ -92,7 +145,10 @@ def crear_evento(
         ubicacion=ubicacion,
         direccion=direccion,
         costo=costo,
-        imagen=imagen_url
+        costo_dolares=costo_dolares_float,
+        prioridad=prioridad_int,
+        imagen=imagen_url,
+        imagen_public_id=imagen_public_id
     )
     db.add(nuevo_evento)
     db.commit()
@@ -132,11 +188,15 @@ def actualizar_evento(
     ubicacion: str = Form(None),
     direccion: str = Form(None),
     costo: float = Form(...),
+    costo_dolares: Optional[str] = Form(None),
+    prioridad: Optional[str] = Form(None),
     imagen: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db)
 ):
     # Si vino vacío, lo convierto a None
     categoria_id_int = int(categoria_id) if categoria_id else None
+    prioridad_int = int(prioridad) if prioridad and prioridad.strip() else None
+    costo_dolares_float = int(costo_dolares) if costo_dolares else None
 
     evento = db.query(Evento).get(evento_id)
     if not evento:
@@ -145,16 +205,29 @@ def actualizar_evento(
     # Subir nueva imagen a Cloudinary si se proporciona
     if imagen and imagen.filename:
         try:
+            # Eliminar imagen anterior de Cloudinary si existe
+            if evento.imagen:
+                try:
+                    # Extraer public_id del URL anterior
+                    old_public_id = evento.imagen_public_id
+                    cloudinary.uploader.destroy(old_public_id)
+                except Exception as e:
+                    print(f"Error eliminando imagen anterior: {e}")
+            
+            # Redimensionar imagen localmente antes de subir
+            imagen_procesada = redimensionar_imagen(imagen)
+            
+            # Subir imagen ya procesada a Cloudinary
             result = cloudinary.uploader.upload(
-                imagen.file,
+                imagen_procesada,
                 folder="eventos",
-                public_id=f"evento_{titulo.replace(' ', '_')}",
                 transformation=[
-                    {"width": 800, "height": 600, "crop": "limit"},
-                    {"quality": "auto"}
+                    {"quality": "auto"},
+                    {"fetch_format": "auto"}
                 ]
             )
             evento.imagen = result["secure_url"]
+            evento.imagen_public_id = result["public_id"]
         except Exception as e:
             print(f"Error subiendo imagen: {e}")
 
@@ -164,6 +237,8 @@ def actualizar_evento(
     evento.ubicacion = ubicacion
     evento.direccion = direccion
     evento.costo = costo
+    evento.costo_dolares = costo_dolares_float
+    evento.prioridad = prioridad_int
 
     db.commit()
     return RedirectResponse(url="/admin/eventos", status_code=303)
@@ -185,8 +260,26 @@ def eliminar_evento(evento_id: int, db: Session = Depends(get_db)):
                 "mensaje": "No se puede eliminar el evento porque tiene reservas registradas.",
                 "url_volver": "/admin/eventos"
             })
+        
+        # Guardar información de la imagen antes de eliminar el evento
+        imagen_url = evento.imagen
+        imagen_public_id = evento.imagen_public_id
+        titulo_evento = evento.titulo
+        
+        # Eliminar el evento de la base de datos
         db.delete(evento)
         db.commit()
+        
+        # Si la eliminación fue exitosa y había una imagen, eliminarla de Cloudinary
+        if imagen_url:
+            try:
+                # Public id
+                public_id = imagen_public_id
+                cloudinary.uploader.destroy(public_id)
+            except Exception as e:
+                print(f"Error eliminando imagen de Cloudinary: {e}")
+                # No fallar la operación si no se puede eliminar la imagen
+        
     return RedirectResponse(url="/admin/eventos", status_code=303)
 
 # Gestionar fechas y horarios del evento

@@ -41,10 +41,10 @@
                     {% if categoria.subcategorias %}
                         <!-- Categoría con subcategorías - clickeable para expandir -->
                         <div class="category-header" data-category-id="{{ categoria.id }}">
-                            <i class="fas fa-chevron-right category-toggle"></i>
-                            <a href="/eventos-disponibles?categoria={{ categoria.id }}" class="category-link">
+                            <a href="/eventos-disponibles?categoria={{ categoria.id }}" class="category-link" data-level="{{ level }}">
                                 {{ categoria.nombre }}
                             </a>
+                            <i class="fas fa-chevron-right category-toggle"></i>
                         </div>
                         <!-- Subcategorías ocultas inicialmente -->
                         <div class="subcategory-list collapsed" data-level="{{ level + 1 }}">
@@ -141,8 +141,8 @@
                     <p class="product-desc">{{ evento.descripcion or "Sin descripción" }}</p>
                     <div class="event-meta">
                         <span><i class="fas fa-map-marker-alt"></i> {{ evento.ubicacion or "Ubicación a confirmar" }}</span>
-                        {% if evento.fechas_evento %}
-                            <span><i class="fas fa-calendar"></i> {{ evento.fechas_evento|length }} fecha{% if evento.fechas_evento|length != 1 %}s{% endif %} disponible{% if evento.fechas_evento|length != 1 %}s{% endif %}</span>
+                        {% if evento.fechas_disponibles_count and evento.fechas_disponibles_count > 0 %}
+                            <span><i class="fas fa-calendar"></i> {{ evento.fechas_disponibles_count }} fecha{% if evento.fechas_disponibles_count != 1 %}s{% endif %} disponible{% if evento.fechas_disponibles_count != 1 %}s{% endif %}</span>
                         {% else %}
                             <span><i class="fas fa-calendar"></i> Fechas a confirmar</span>
                         {% endif %}
@@ -274,7 +274,7 @@
     display: flex;
     align-items: center;
     cursor: pointer;
-    padding: 8px 0;
+    padding: 0px 0;
 }
 
 .category-toggle {
@@ -341,7 +341,7 @@
 }
 
 .category-item[data-level] .category-header {
-    margin: 2px 0;
+    margin: 0px 0;
 }
 
 /* Indentación progresiva para niveles múltiples */

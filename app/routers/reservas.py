@@ -128,15 +128,22 @@ def crear_reserva_con_pago(
     
     # Actualizar celular del usuario si no lo tenía y se proporcionó
     if usuario and celular and not usuario.celular:
-        usuario.celular = celular
-        db.commit()
+        usuario_db = db.query(Usuario).filter(Usuario.id == usuario.id).first()
+        if usuario_db:
+            usuario_db.celular = celular
+            db.commit()
+            db.refresh(usuario_db)
 
     # ✅ Crear reserva con nueva estructura (horario_id es obligatorio)
+    total_pagado = precio_unitario * cantidad
     nueva_reserva = Reserva(
         horario_id=horario_id,
         usuario_id=usuario.id if usuario else None,
         cupos=cantidad,
-        estado_pago="pendiente"
+        estado_pago="pendiente",
+        metodo_pago="mercadopago",
+        costo_pagado=total_pagado,
+        moneda="UYU"
     )
     db.add(nueva_reserva)
     db.commit()

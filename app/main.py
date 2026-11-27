@@ -1,11 +1,12 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pathlib import Path
 from fastapi.templating import Jinja2Templates
 from app.routers import categorias, eventos, reservas, admin, admin_eventos, admin_ebooks, contacto, usuarios, mercado_pago, tienda, ebooks, paypal
 from fastapi import FastAPI
-from app.mail_utils import enviar_mail_prueba
+from app.mail_utils import enviar_mail_prueba, enviar_mail_test_dev
 from app.routers.auth import router as auth_router
 from app.models.user import Usuario
 import locale
@@ -51,6 +52,16 @@ try_set_locales(PREFERRED_LOCALES)
 
 # Aplicación
 app = FastAPI()
+
+# Middleware para manejar proxy headers (Railway usa HTTPS)
+@app.middleware("http")
+async def add_proxy_headers(request: Request, call_next):
+    # Railway pasa estos headers cuando está detrás de un proxy HTTPS
+    if "x-forwarded-proto" in request.headers:
+        request.scope["scheme"] = request.headers["x-forwarded-proto"]
+    response = await call_next(request)
+    return response
+
 app.include_router(eventos.router)
 app.include_router(categorias.router)
 app.include_router(reservas.router)
@@ -113,14 +124,43 @@ async def mostrar_floral(request: Request):
 async def mostrar_contelaciones(request: Request):
     return templates.TemplateResponse("constelaciones.html", {"request": request})
 
+@app.get("/reiki-iniciacion", response_class=HTMLResponse)
+async def mostrar_reiki_iniciacion(request: Request):
+    return templates.TemplateResponse("reiki_iniciacion.html", {"request": request})
+
+@app.get("/recetas", response_class=HTMLResponse)
+async def mostrar_recetas(request: Request):
+    return templates.TemplateResponse("recetas.html", {"request": request})
+
+@app.get("/ritual-utero", response_class=HTMLResponse)
+async def mostrar_ritual_utero(request: Request):
+    return templates.TemplateResponse("ritual_utero.html", {"request": request})
+
+@app.get("/limpieza-energetica", response_class=HTMLResponse)
+async def mostrar_limpieza_energetica(request: Request):
+    return templates.TemplateResponse("limpieza_energetica.html", {"request": request})
 
 
 
 ###########################
 ##Test
 
-
-#@app.get("/test-email")
-#async def test_email():
-#    await enviar_mail_prueba("aqui_mail_test@test.com")
-#    return {"mensaje": "Correo enviado correctamente"}
+@app.get("/test-email")
+async def test_email():
+    try:
+        dev_email = await enviar_mail_test_dev()
+        return {
+            "status": "success",
+            "mensaje": f"Email de prueba enviado exitosamente a {dev_email}",
+            "destinatario": dev_email
+        }
+    except ValueError as e:
+        return {
+            "status": "error",
+            "mensaje": str(e)
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "mensaje": f"Error al enviar email: {str(e)}"
+        }
