@@ -41,17 +41,19 @@
                                     <h5 class="card-title mb-1">Estado de la Orden</h5>
                                     <span class="badge fs-6 
                                         {% if orden.estado == 'pendiente' %}bg-warning
+                                        {% elif orden.estado == 'pendiente_transferencia' %}bg-dark
                                         {% elif orden.estado == 'pagado' %}bg-success
                                         {% elif orden.estado == 'enviado' %}bg-info
                                         {% elif orden.estado == 'cancelado' %}bg-danger
                                         {% else %}bg-secondary{% endif %}">
                                         <i class="fas fa-
                                             {% if orden.estado == 'pendiente' %}clock
+                                            {% elif orden.estado == 'pendiente_transferencia' %}university
                                             {% elif orden.estado == 'pagado' %}check-circle
                                             {% elif orden.estado == 'enviado' %}shipping-fast
                                             {% elif orden.estado == 'cancelado' %}times-circle
                                             {% else %}question-circle{% endif %}"></i>
-                                        {{ orden.estado.title() }}
+                                        {% if orden.estado == 'pendiente_transferencia' %}Pend. transferencia{% else %}{{ orden.estado.title() }}{% endif %}
                                     </span>
                                 </div>
                                 <div class="col-md-6">
@@ -61,6 +63,11 @@
                                                 onclick="cambiarEstado({{ orden.id }}, 'pendiente')"
                                                 {% if orden.estado == 'pendiente' %}disabled{% endif %}>
                                             <i class="fas fa-clock"></i> Pendiente
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-dark {% if orden.estado == 'pendiente_transferencia' %}active{% endif %}" 
+                                                onclick="cambiarEstado({{ orden.id }}, 'pendiente_transferencia')"
+                                                {% if orden.estado == 'pendiente_transferencia' %}disabled{% endif %}>
+                                            <i class="fas fa-university"></i> Pend. transf.
                                         </button>
                                         <button class="btn btn-sm btn-outline-success {% if orden.estado == 'pagado' %}active{% endif %}" 
                                                 onclick="cambiarEstado({{ orden.id }}, 'pagado')"
