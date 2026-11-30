@@ -474,6 +474,18 @@
                             </p>
                         </label>
                     </div>
+                    <div class="payment-option">
+                        <input type="radio" name="metodo_pago" value="transferencia" id="transferencia">
+                        <label for="transferencia" class="payment-card">
+                            <div class="payment-header">
+                                <i class="fas fa-university" style="font-size: 22px; color: var(--main-green-color, #6c715d);"></i>
+                                <strong>Transferencia Bancaria</strong>
+                            </div>
+                            <p class="payment-description">
+                                Transfiere el total de tu pedido y envíanos el comprobante por WhatsApp.
+                            </p>
+                        </label>
+                    </div>
                 </div>
             </div>
         </div>
@@ -604,7 +616,10 @@
                         <!-- Hidden field for coupon -->
                         <input type="hidden" name="codigo_cupon" id="hidden_codigo_cupon">
                         
-                        <button type="submit" class="btn-place-order btn-mercadopago btn-full">
+                        <!-- Hidden field for payment method -->
+                        <input type="hidden" name="metodo_pago" id="selected_metodo_pago" value="mercadopago">
+                        
+                        <button type="submit" class="btn-place-order btn-mercadopago btn-full" id="submit-order-btn">
                             <img class="logo-img-mercadopago" src="/static/img/mercadopago-logo.svg" alt="Mercado Pago">
                         </button>
                     </form>
@@ -846,10 +861,36 @@
         document.getElementById('total-price').textContent = `$ ${totalConCupon.toFixed(2)}`;
     }
     
+    // Actualizar método de pago seleccionado y botón de confirmación
+    function updatePaymentMethod() {
+        const selectedPayment = document.querySelector('input[name="metodo_pago"]:checked');
+        const submitBtn = document.getElementById('submit-order-btn');
+        const hiddenField = document.getElementById('selected_metodo_pago');
+        
+        if (selectedPayment) {
+            hiddenField.value = selectedPayment.value;
+            
+            if (selectedPayment.value === 'transferencia') {
+                submitBtn.classList.remove('btn-mercadopago');
+                submitBtn.innerHTML = '<i class="fas fa-university"></i> Confirmar pedido';
+            } else {
+                submitBtn.classList.add('btn-mercadopago');
+                submitBtn.innerHTML = '<img class="logo-img-mercadopago" src="/static/img/mercadopago-logo.svg" alt="Mercado Pago">';
+            }
+        }
+    }
+    
     // Inicializar página
     document.addEventListener('DOMContentLoaded', function() {
         // Inicializar selección de método de envío
         updateShippingSelection();
+        
+        // Listeners para métodos de pago
+        const paymentRadios = document.querySelectorAll('input[name="metodo_pago"]');
+        paymentRadios.forEach(radio => {
+            radio.addEventListener('change', updatePaymentMethod);
+        });
+        updatePaymentMethod();
         
         // Agregar event listeners para resaltar selección de métodos de envío
         const shippingRadios = document.querySelectorAll('input[name="metodo_envio_id"]');

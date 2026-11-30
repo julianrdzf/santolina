@@ -235,6 +235,19 @@ async def enviar_mail_password_reset(destinatario: str, reset_link: str):
     """
     send_email(destinatario, "Restablecer contraseña", content)
 
+def _estado_orden_label(estado: str) -> str:
+    """Label legible para mostrar el estado de una orden en emails."""
+    labels = {
+        'pendiente': 'Pendiente',
+        'pendiente_transferencia': 'Pendiente de transferencia',
+        'en_proceso': 'En proceso',
+        'pagado': 'Pagado',
+        'enviado': 'Enviado',
+        'cancelado': 'Cancelado',
+    }
+    return labels.get(estado, estado.title())
+
+
 def enviar_confirmacion_orden(orden_id: int):
     """Envía email de confirmación al cliente cuando se confirma una orden"""
     from app.db import get_db
@@ -272,7 +285,7 @@ def enviar_confirmacion_orden(orden_id: int):
         <h3>Detalles del pedido:</h3>
         <p><strong>Número de orden:</strong> #{orden.id}<br>
         <strong>Fecha:</strong> {orden.fecha.strftime('%d/%m/%Y %H:%M')}<br>
-        <strong>Estado:</strong> {orden.estado.title()}</p>
+        <strong>Estado:</strong> {_estado_orden_label(orden.estado)}</p>
         
         <h3>Productos:</h3>
         <ul>
@@ -322,6 +335,84 @@ def enviar_confirmacion_orden(orden_id: int):
     finally:
         db.close()
 
+def enviar_datos_transferencia(orden_id: int):
+    """Envía al cliente los datos bancarios para completar el pago por transferencia"""
+    from app.db import get_db
+    from app.models.ordenes import Orden
+    from app.models.orden_detalle import OrdenDetalle
+    from sqlalchemy.orm import joinedload
+    
+    try:
+        # Crear nueva sesión de base de datos
+        db = next(get_db())
+        
+        # Cargar orden con las relaciones necesarias
+        orden = db.query(Orden).options(
+            joinedload(Orden.detalle).joinedload(OrdenDetalle.producto),
+            joinedload(Orden.usuario)
+        ).get(orden_id)
+        
+        if not orden:
+            print(f"❌ Orden #{orden_id} no encontrada")
+            return
+            
+        usuario = orden.usuario
+        print(f"🔄 Enviando datos de transferencia de orden #{orden.id} a {usuario.email}")
+        
+        banco_nombre = os.getenv("BANCO_NOMBRE", "")
+        banco_cuenta = os.getenv("BANCO_CUENTA", "")
+        banco_titular = os.getenv("BANCO_TITULAR", "")
+        whatsapp_numero = os.getenv("WHATSAPP_NUMERO", "59899971075")
+        
+        content = f"""
+        <h2>¡Gracias por tu pedido!</h2>
+        <p>Hola {usuario.nombre},</p>
+        <p>Recibimos tu pedido <strong>#{orden.id}</strong>. Para completar la compra,
+        realizá la transferencia con los siguientes datos:</p>
+        
+        <h3>Datos para la transferencia:</h3>
+        <p>
+        <strong>Banco:</strong> {banco_nombre}<br>
+        <strong>Cuenta:</strong> {banco_cuenta}<br>
+        <strong>Titular:</strong> {banco_titular}<br>
+        <strong>Monto:</strong> $ {orden.total_final:.2f}<br>
+        <strong>Referencia:</strong> Pedido #{orden.id}
+        </p>
+        
+        <p><strong>Importante:</strong> una vez realizada la transferencia, envianos el
+        comprobante por WhatsApp al <strong>+{whatsapp_numero}</strong> indicando tu
+        número de pedido <strong>#{orden.id}</strong>. Tu pedido quedará pendiente hasta
+        que confirmemos el pago.</p>
+        
+        <h3>Productos:</h3>
+        <ul>
+        """
+        
+        for detalle in orden.detalle:
+            content += f"<li>{detalle.producto.nombre} - Cantidad: {detalle.cantidad} - Precio: $ {detalle.precio_unitario:.2f}</li>"
+        
+        content += f"""
+        </ul>
+        
+        <p><strong>Total del pedido:</strong> $ {orden.total_final:.2f}</p>
+        
+        <p>¡Gracias por tu compra!</p>
+        
+        <p>Saludos,<br>
+        Equipo de Santolina</p>
+        """
+        
+        send_email(usuario.email, f"Datos para transferencia - Pedido #{orden.id} - Santolina", content)
+        print(f"✅ Email con datos de transferencia enviado a {usuario.email}")
+        
+    except Exception as e:
+        print(f"❌ Error enviando datos de transferencia de orden: {e}")
+        import traceback
+        traceback.print_exc()
+    finally:
+        db.close()
+
+
 def notificar_admin_orden(orden_id: int):
     """Notifica al administrador sobre una nueva orden confirmada"""
     from app.db import get_db
@@ -356,14 +447,21 @@ def notificar_admin_orden(orden_id: int):
         usuario = orden.usuario
         print(f"🔄 Enviando notificación de orden #{orden.id} al admin {admin_email}")
 
+        if orden.metodo_pago == "transferencia":
+            titulo_orden = "Nueva orden por transferencia (pendiente de pago)"
+            intro_orden = "Se ha registrado una nueva orden con pago por transferencia. Confirmala como pagada cuando recibas el comprobante por WhatsApp."
+        else:
+            titulo_orden = "Nueva orden confirmada"
+            intro_orden = "Se ha confirmado una nueva orden en la tienda."
+
         content = f"""
-        <h2>Nueva orden confirmada</h2>
-        <p>Se ha confirmado una nueva orden en la tienda.</p>
+        <h2>{titulo_orden}</h2>
+        <p>{intro_orden}</p>
         
         <h3>Detalles del pedido:</h3>
         <p><strong>Número de orden:</strong> #{orden.id}<br>
         <strong>Fecha:</strong> {orden.fecha.strftime('%d/%m/%Y %H:%M')}<br>
-        <strong>Estado:</strong> {orden.estado.title()}</p>
+        <strong>Estado:</strong> {_estado_orden_label(orden.estado)}</p>
         
         <h3>Cliente:</h3>
         <p><strong>Nombre:</strong> {usuario.nombre}<br>
@@ -407,7 +505,11 @@ def notificar_admin_orden(orden_id: int):
         <p>Método de pago: {orden.metodo_pago.upper()}</p>
         """
         
-        send_email(admin_email, f"Nueva orden #{orden.id} confirmada - Santolina", content)
+        if orden.metodo_pago == "transferencia":
+            asunto = f"Nueva orden #{orden.id} - Pendiente de transferencia - Santolina"
+        else:
+            asunto = f"Nueva orden #{orden.id} confirmada - Santolina"
+        send_email(admin_email, asunto, content)
         print(f"✅ Notificación de orden enviada exitosamente al admin")
         
     except Exception as e:
