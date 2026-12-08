@@ -203,7 +203,8 @@ def agregar_al_carrito(
     # 1. Usuario no logueado → mostrar página intermedia
     if not usuario:
         return templates.TemplateResponse("carrito_login_requerido.html", {
-            "request": request
+            "request": request,
+            "redirect": f"/tienda/producto/{producto_id}"
         })
 
     # 2. Verificar producto
@@ -249,7 +250,10 @@ def agregar_al_carrito(
 def ver_carrito(request: Request, db: Session = Depends(get_db), usuario: Optional[Usuario] = Depends(optional_current_user)):
     # Si no hay usuario logueado, mostrar página de login requerido
     if not usuario:
-        return templates.TemplateResponse("carrito_login_requerido.html", {"request": request})
+        return templates.TemplateResponse("carrito_login_requerido.html", {
+            "request": request,
+            "redirect": "/tienda/carrito"
+        })
 
     # Buscar el carrito activo del usuario
     carrito = db.query(Carrito).filter(Carrito.usuario_id == usuario.id, Carrito.estado == "activo").first()
