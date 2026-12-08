@@ -60,6 +60,7 @@
         <br> 
         <h2>Registro de usuario</h2>
         <form class="login-form" action="/registro" method="post">
+            <input type="hidden" name="redirect" value="{{ redirect or '' }}">
             <div class="form-group">
                 <label for="nombre">Nombre completo:</label>
                 <input type="text" id="nombre" name="nombre" required>
@@ -134,6 +135,10 @@
                 const response = await fetch("/auth/google/authorize");
                 const data = await response.json();
                 if (data.authorization_url) {
+                    {% if redirect %}
+                    // Guardar destino para retomarlo cuando OAuth redirija al home
+                    localStorage.setItem('post_login_redirect', {{ redirect | tojson }});
+                    {% endif %}
                     window.location.href = data.authorization_url;
                 } else {
                     alert("Error al registrarse con Google");

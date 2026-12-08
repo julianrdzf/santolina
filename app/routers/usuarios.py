@@ -26,9 +26,19 @@ from fastapi_users.exceptions import UserNotExists
 templates = Jinja2Templates(directory="frontend/templates")
 router = APIRouter()
 
+def _safe_redirect(redirect: str = None) -> str:
+    """Solo acepta rutas internas relativas para evitar open redirects."""
+    if redirect and redirect.startswith("/") and not redirect.startswith("//"):
+        return redirect
+    return None
+
+
 @router.get("/registro", response_class=HTMLResponse)
-async def mostrar_registro(request: Request):
-    return templates.TemplateResponse("registro.html", {"request": request})
+async def mostrar_registro(request: Request, redirect: str = None):
+    return templates.TemplateResponse("registro.html", {
+        "request": request,
+        "redirect": _safe_redirect(redirect)
+    })
 
 @router.post("/registro")
 async def registrar_usuario(
@@ -60,9 +70,7 @@ async def registrar_usuario(
         response = await cookie_transport.get_login_response(token)
         # Redirigir según el parámetro redirect o al home por defecto
         form_data = await request.form()
-        redirect_url = form_data.get("redirect")
-        if not redirect_url or redirect_url == "None":
-            redirect_url = "/"
+        redirect_url = _safe_redirect(form_data.get("redirect")) or "/"
         response.headers["Location"] = redirect_url
         response.status_code = 302
 
@@ -76,7 +84,7 @@ async def registrar_usuario(
 async def login_form(request: Request, redirect: str = None):
     return templates.TemplateResponse("login.html", {
         "request": request,
-        "redirect": redirect
+        "redirect": _safe_redirect(redirect)
     })
 
 @router.get("/forgot-password")

@@ -1,5 +1,32 @@
+// Retomar la página de origen tras login con Google OAuth.
+// El flujo OAuth siempre aterriza en "/", así que la página de login/registro
+// guarda el destino en localStorage antes de redirigir a Google.
+(function () {
+    try {
+        const target = localStorage.getItem('post_login_redirect');
+        if (target && target.startsWith('/') && !target.startsWith('//')) {
+            localStorage.removeItem('post_login_redirect');
+            window.location.replace(target);
+        } else if (target) {
+            localStorage.removeItem('post_login_redirect');
+        }
+    } catch (e) { /* localStorage no disponible */ }
+})();
+
 // Funcionalidad del menú hamburguesa
 document.addEventListener('DOMContentLoaded', function() {
+    // Los links "Iniciar sesión" del header vuelven a la página actual tras el login.
+    // No aplica en páginas de auth para evitar bucles de redirección.
+    const authPages = ['/login', '/registro', '/forgot-password', '/reset-password'];
+    const currentPath = window.location.pathname + window.location.search;
+    if (!authPages.some(p => window.location.pathname.startsWith(p))) {
+        const loginHref = '/login?redirect=' + encodeURIComponent(currentPath);
+        ['login-link', 'login-link-mobile'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.href = loginHref;
+        });
+    }
+
     const hamburger = document.getElementById('hamburger');
     const navMenu = document.getElementById('nav-menu');
     const body = document.body;

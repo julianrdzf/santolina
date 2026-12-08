@@ -87,7 +87,7 @@
                 <br>
                 <p style="margin: 0 0 0 0; color: #5f6368; font-size: 14px;">
                     ¿No tienes una cuenta?
-                    <a href="/registro" style="color: #1a73e8; text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.2s ease;" onmouseover="this.style.color='#1557b0'" onmouseout="this.style.color='#1a73e8'">
+                    <a href="/registro?redirect={{ (redirect or '') | urlencode }}" style="color: #1a73e8; text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.2s ease;" onmouseover="this.style.color='#1557b0'" onmouseout="this.style.color='#1a73e8'">
                         Crear cuenta
                     </a>
                 </p>
@@ -126,8 +126,8 @@
             });
         
             if (response.ok) {
-                // Ir al home después del login exitoso
-                window.location.href = '/';
+                // Volver a la página de origen o al home por defecto
+                window.location.href = {{ (redirect or '/') | tojson }};
             } else {
                 // Opcional: mostrar error
                 const data = await response.json();
@@ -141,6 +141,10 @@
                 const response = await fetch("/auth/google/authorize");
                 const data = await response.json();
                 if (data.authorization_url) {
+                    {% if redirect %}
+                    // Guardar destino para retomarlo cuando OAuth redirija al home
+                    localStorage.setItem('post_login_redirect', {{ redirect | tojson }});
+                    {% endif %}
                     window.location.href = data.authorization_url;
                 } else {
                     alert("Error al iniciar sesión con Google");
