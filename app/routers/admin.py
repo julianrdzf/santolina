@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request, Depends, UploadFile, File, HTTPException, Form
+from fastapi import APIRouter, Request, Depends, UploadFile, File, HTTPException, Form, BackgroundTasks
 from typing import List, Optional
 from PIL import Image
 import io
@@ -65,6 +65,7 @@ from fastapi import Form
 from fastapi.responses import RedirectResponse, JSONResponse
 
 from app.routers.auth import current_superuser
+from app.mail_utils import enviar_confirmacion_orden
 from typing import Optional, List
 from datetime import datetime, date
 from sqlalchemy.orm import joinedload
@@ -673,6 +674,7 @@ def admin_ordenes(request: Request, db: Session = Depends(get_db)):
     hoy = date.today()
     ordenes_stats = {
         'pendientes': db.query(Orden).filter(Orden.estado == 'pendiente').count(),
+        'pendientes_transferencia': db.query(Orden).filter(Orden.estado == 'pendiente_transferencia').count(),
         'pagadas': db.query(Orden).filter(Orden.estado == 'pagado').count(),
         'enviadas': db.query(Orden).filter(Orden.estado == 'enviado').count(),
         'total_hoy': db.query(func.sum(Orden.total_final)).filter(
@@ -688,7 +690,12 @@ def admin_ordenes(request: Request, db: Session = Depends(get_db)):
     })
 
 @router.post("/admin/ordenes/{orden_id}/estado", dependencies=[Depends(current_superuser)])
-async def cambiar_estado_orden(orden_id: int, request: Request, db: Session = Depends(get_db)):
+async def cambiar_estado_orden(
+    orden_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    background_tasks: BackgroundTasks = BackgroundTasks()
+):
     """Cambiar el estado de una orden"""
     
     import json
@@ -696,15 +703,20 @@ async def cambiar_estado_orden(orden_id: int, request: Request, db: Session = De
     data = json.loads(body)
     nuevo_estado = data.get('estado')
     
-    if nuevo_estado not in ['pendiente', 'pagado', 'enviado', 'cancelado']:
+    if nuevo_estado not in ['pendiente', 'pendiente_transferencia', 'pagado', 'enviado', 'cancelado']:
         return JSONResponse({"success": False, "message": "Estado inválido"})
     
     orden = db.query(Orden).get(orden_id)
     if not orden:
         return JSONResponse({"success": False, "message": "Orden no encontrada"})
     
+    estado_anterior = orden.estado
     orden.estado = nuevo_estado
     db.commit()
+    
+    # Notificar al cliente cuando se confirma el pago (ej: transferencia verificada)
+    if nuevo_estado == 'pagado' and estado_anterior != 'pagado':
+        background_tasks.add_task(enviar_confirmacion_orden, orden.id)
     
     return JSONResponse({"success": True, "message": f"Estado cambiado a {nuevo_estado}"})
 

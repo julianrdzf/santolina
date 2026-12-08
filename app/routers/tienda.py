@@ -30,7 +30,7 @@ load_dotenv(dotenv_path=env_path)
 base_url = os.getenv("BASE_URL")
 
 from app.routers.auth import current_active_user, optional_current_user
-from app.mail_utils import enviar_confirmacion_orden, notificar_admin_orden
+from app.mail_utils import enviar_confirmacion_orden, notificar_admin_orden, enviar_datos_transferencia
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import joinedload
 from sqlalchemy import and_
@@ -518,10 +518,15 @@ def procesar_pago(
     codigo_postal: Optional[str] = Form(None),
     tipo: Optional[str] = Form(None),
     codigo_cupon: Optional[str] = Form(None),
+    metodo_pago: str = Form("mercadopago"),
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(current_active_user),
     background_tasks: BackgroundTasks = BackgroundTasks()
 ):
+    # Validar método de pago
+    if metodo_pago not in ("mercadopago", "transferencia"):
+        metodo_pago = "mercadopago"
+    
     # Buscar el carrito activo del usuario
     carrito = db.query(Carrito).filter(Carrito.usuario_id == usuario.id, Carrito.estado == "activo").first()
     
@@ -640,8 +645,8 @@ def procesar_pago(
         direccion_envio_id=direccion_envio.id if direccion_envio else None,
         metodo_envio_id=metodo_envio_id,
         total=total_productos,
-        estado="pendiente",
-        metodo_pago='mercadopago',
+        estado="pendiente_transferencia" if metodo_pago == "transferencia" else "pendiente",
+        metodo_pago=metodo_pago,
         descuento_total=descuento_cupon,
         costo_envio=costo_envio,
         total_final=total_con_envio
@@ -677,6 +682,18 @@ def procesar_pago(
         db.add(orden_detalle)
     
     db.commit()
+    
+    # Si el pago es por transferencia, no se genera preferencia de MercadoPago
+    if metodo_pago == "transferencia":
+        # El pedido queda confirmado: marcar carrito como completado
+        carrito.estado = "completado"
+        db.commit()
+        
+        # Enviar al cliente los datos bancarios y notificar al admin del pedido pendiente
+        background_tasks.add_task(enviar_datos_transferencia, nueva_orden.id)
+        background_tasks.add_task(notificar_admin_orden, nueva_orden.id)
+        
+        return RedirectResponse(url=f"/tienda/orden-transferencia/{nueva_orden.id}", status_code=303)
     
     # Crear item único para MercadoPago con el total de la compra
     items = [{
@@ -783,6 +800,10 @@ def pago_exitoso_tienda(
     if not orden:
         return RedirectResponse(url="/tienda", status_code=303)
     
+    # Solo órdenes de MercadoPago pueden confirmarse por esta vía
+    if orden.metodo_pago == "transferencia":
+        return RedirectResponse(url=f"/tienda/orden-transferencia/{orden.id}", status_code=303)
+    
     # Solo procesar si la orden no está ya pagada (evitar duplicados)
     emails_enviados = False
     if orden.estado != "pagado":
@@ -845,6 +866,35 @@ def pago_pendiente_tienda(
         "request": request,
         "orden": orden,
         "mensaje": "Tu pago está siendo procesado. Te notificaremos cuando se complete."
+    })
+
+
+@router.get("/tienda/orden-transferencia/{orden_id}")
+def orden_transferencia(
+    request: Request,
+    orden_id: int,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(current_active_user)
+):
+    """Página con instrucciones para pagos por transferencia bancaria"""
+    orden = db.query(Orden).filter(
+        Orden.id == orden_id,
+        Orden.usuario_id == usuario.id
+    ).first()
+    if not orden:
+        return RedirectResponse(url="/tienda", status_code=303)
+    
+    whatsapp_numero = os.getenv("WHATSAPP_NUMERO", "59899971075")
+    mensaje_whatsapp = f"Hola! Te envío el comprobante de transferencia de mi pedido #{orden.id}"
+    
+    return templates.TemplateResponse("pago_transferencia.html", {
+        "request": request,
+        "orden": orden,
+        "banco_nombre": os.getenv("BANCO_NOMBRE", ""),
+        "banco_cuenta": os.getenv("BANCO_CUENTA", ""),
+        "banco_titular": os.getenv("BANCO_TITULAR", ""),
+        "whatsapp_numero": whatsapp_numero,
+        "mensaje_whatsapp": mensaje_whatsapp
     })
 
 

@@ -23,6 +23,7 @@
                     <select class="form-select" id="filtroEstado" onchange="filtrarOrdenes()">
                         <option value="">Todos los estados</option>
                         <option value="pendiente">Pendiente</option>
+                        <option value="pendiente_transferencia">Pendiente transferencia</option>
                         <option value="pagado">Pagado</option>
                         <option value="enviado">Enviado</option>
                         <option value="cancelado">Cancelado</option>
@@ -80,6 +81,14 @@
                     </div>
                 </div>
                 <div class="col-md-3">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body">
+                            <h5>Pend. Transferencia</h5>
+                            <h3>{{ ordenes_stats.pendientes_transferencia or 0 }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
                     <div class="card bg-info text-white">
                         <div class="card-body">
                             <h5>Enviadas</h5>
@@ -130,11 +139,12 @@
                             <td>
                                 <span class="badge 
                                     {% if orden.estado == 'pendiente' %}bg-warning
+                                    {% elif orden.estado == 'pendiente_transferencia' %}bg-dark
                                     {% elif orden.estado == 'pagado' %}bg-success
                                     {% elif orden.estado == 'enviado' %}bg-info
                                     {% elif orden.estado == 'cancelado' %}bg-danger
                                     {% else %}bg-secondary{% endif %}">
-                                    {{ orden.estado.title() }}
+                                    {% if orden.estado == 'pendiente_transferencia' %}Pend. transferencia{% else %}{{ orden.estado.title() }}{% endif %}
                                 </span>
                             </td>
                             <td>
@@ -166,13 +176,19 @@
                             </td>
                             <td>
                                 <div class="btn-group-vertical" role="group">
+                                    {% if orden.estado == 'pendiente_transferencia' %}
+                                    <button class="btn btn-sm btn-success" onclick="cambiarEstado({{ orden.id }}, 'pagado')">
+                                        <i class="fas fa-check-circle"></i> Confirmar Pago
+                                    </button>
+                                    {% endif %}
+                                    
                                     {% if orden.estado == 'pagado' %}
                                     <button class="btn btn-sm btn-success" onclick="cambiarEstado({{ orden.id }}, 'enviado')">
                                         <i class="fas fa-shipping-fast"></i> Marcar Enviado
                                     </button>
                                     {% endif %}
                                     
-                                    {% if orden.estado in ['pendiente', 'pagado'] %}
+                                    {% if orden.estado in ['pendiente', 'pendiente_transferencia', 'pagado'] %}
                                     <button class="btn btn-sm btn-danger" onclick="cambiarEstado({{ orden.id }}, 'cancelado')">
                                         <i class="fas fa-times"></i> Cancelar
                                     </button>

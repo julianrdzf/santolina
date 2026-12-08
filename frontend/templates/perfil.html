@@ -237,6 +237,8 @@
                                         <span class="status-badge status-{{ orden.estado }}">
                                             {% if orden.estado == 'pendiente' %}
                                                 <i class="fas fa-clock"></i> Pendiente
+                                            {% elif orden.estado == 'pendiente_transferencia' %}
+                                                <i class="fas fa-university"></i> Pendiente transferencia
                                             {% elif orden.estado == 'pagado' %}
                                                 <i class="fas fa-check-circle"></i> Pagado
                                             {% elif orden.estado == 'enviado' %}
@@ -290,6 +292,14 @@
                                         {% endif %}
                                     </div>
                                     
+                                    {% if orden.metodo_pago == 'transferencia' and orden.estado == 'pendiente_transferencia' %}
+                                    <div class="order-payment-notice" style="background: #fff3cd; border-left: 4px solid #f39c12; border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1rem; color: #856404; font-size: 0.9rem;">
+                                        <i class="fas fa-university"></i>
+                                        <strong>Pago por transferencia:</strong> tu pedido está pendiente de confirmación.
+                                        <a href="/tienda/orden-transferencia/{{ orden.id }}">Ver datos para la transferencia</a>
+                                    </div>
+                                    {% endif %}
+
                                     <div class="order-total">
                                         <div class="total-breakdown">
                                             <div class="total-line">
